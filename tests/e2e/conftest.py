@@ -80,8 +80,9 @@ def project_id(http: requests.Session):
 def fixed_project_id(http: requests.Session, project_id: int) -> int:
     """Use immediate packing for tests that expect generate to create jobs or files."""
     response = http.get(f"{THEMIS_URL}/api/v1/projects/{project_id}/groups", timeout=10)
-    if response.status_code == 404:
-        # Releases before print groups always pack immediately.
+    if response.status_code == 404 or "json" not in response.headers.get("content-type", ""):
+        # Releases before print groups always pack immediately. Their unknown routes fall through
+        # to the SPA (200 text/html), not a 404, so the content type is the signal too.
         return project_id
     response.raise_for_status()
     group_id = next(group["id"] for group in response.json() if group["is_default"])
