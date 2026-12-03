@@ -12,7 +12,8 @@ import requests
 from helpers import LAMINUS_URL, THEMIS_URL, _drain_active_jobs_for_printer
 from orca_geometry import box_stl, read_layout, read_manifest, split_source_plates
 
-pytestmark = [pytest.mark.integration, pytest.mark.develop, pytest.mark.slow]
+pytestmark = [pytest.mark.integration, pytest.mark.develop, pytest.mark.slow,
+              pytest.mark.requires("printers", "slicing")]
 
 THEMIS = f"{THEMIS_URL}/api/v1"
 LAMINUS = f"{LAMINUS_URL}/api/v1"
