@@ -178,6 +178,7 @@ def test_app_loads_and_shows_queue(page_ready: Page) -> None:
 
 
 @pytest.mark.integration
+@pytest.mark.requires("slicing")
 def test_laminus_status_bubble_visible(page_ready: Page) -> None:
     """
     The footer shows a Laminus status bubble; when the sidecar is up it should
@@ -316,6 +317,7 @@ def test_queue_new_job_screen_loads(page_ready: Page) -> None:
 
 
 @pytest.mark.integration
+@pytest.mark.requires("printers", "slicing")
 def test_queue_new_job_from_library(page_ready: Page, stl_file: int) -> None:
     """
     Create a new job by selecting a library file and the Centauri placeholder
@@ -403,6 +405,7 @@ def test_queue_new_job_from_library(page_ready: Page, stl_file: int) -> None:
 
 
 @pytest.mark.integration
+@pytest.mark.requires("printers", "slicing")
 def test_queue_detail_panel_opens(page_ready: Page, stl_file: int) -> None:
     """
     Create a job via API, navigate to /queue, click the job card, verify the
@@ -460,6 +463,7 @@ def test_queue_detail_panel_opens(page_ready: Page, stl_file: int) -> None:
 
 @pytest.mark.integration
 @pytest.mark.slow
+@pytest.mark.requires("printers", "slicing")
 def test_verify_slice_via_queue_ui(page_ready: Page, stl_file: int) -> None:
     """
     Create a job, open its detail panel, click "Verify slicing", select the
@@ -533,6 +537,7 @@ def test_verify_slice_via_queue_ui(page_ready: Page, stl_file: int) -> None:
 # ── S4: Fleet ─────────────────────────────────────────────────────────────────
 
 @pytest.mark.integration
+@pytest.mark.requires("printers")
 def test_fleet_screen_shows_printer(page_ready: Page) -> None:
     """
     /fleet renders printer cards including the Centauri placeholder.
@@ -566,6 +571,7 @@ def test_projects_list_renders(page_ready: Page) -> None:
 
 
 @pytest.mark.integration
+@pytest.mark.requires("packing")
 def test_project_create_via_ui(page_ready: Page, stl_file: int, stl_name: str) -> None:
     """
     Create a project through the builder UI: name it, add a file item, generate
@@ -662,6 +668,7 @@ def test_project_create_via_ui(page_ready: Page, stl_file: int, stl_name: str) -
 
 
 @pytest.mark.integration
+@pytest.mark.requires("packing")
 def test_project_detail_shows_job_list(page_ready: Page, stl_file: int) -> None:
     """
     Create a project + generate via API, then load its detail page and verify
@@ -1098,6 +1105,7 @@ def test_fleet_backup_download(page_ready: Page) -> None:
 # ── S17: Laminus catalog status via Settings ──────────────────────────────────
 
 @pytest.mark.integration
+@pytest.mark.requires("slicing")
 def test_settings_print_shows_catalog_status(page_ready: Page) -> None:
     """
     Settings → Print defaults shows the OrcaSlicer catalog status (machine /
