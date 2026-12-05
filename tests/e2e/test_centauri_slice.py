@@ -65,6 +65,7 @@ def uploaded_file_id(http: requests.Session) -> int:
 # ── test ─────────────────────────────────────────────────────────────────────
 
 @pytest.mark.integration
+@pytest.mark.requires("printers", "slicing")
 def test_centauri_slice_reaches_sliced_status(
     http: requests.Session,
     uploaded_file_id: int,

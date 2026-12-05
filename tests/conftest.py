@@ -54,6 +54,11 @@ def pytest_configure(config):
         "markers",
         "real_stack: requires the real-service Concordia stack and OrcaSlicer",
     )
+    config.addinivalue_line(
+        "markers",
+        "requires(*capabilities, on_missing=None): Themis capabilities the case's path needs (e.g. 'printers', "
+        "'slicing'); their plugins are enabled before seeding — see tests/e2e/plugin_setup.py",
+    )
 
 
 def pytest_collection_modifyitems(config, items):

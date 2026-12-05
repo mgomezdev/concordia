@@ -331,6 +331,7 @@ def test_shared_bin_model_across_layouts_reuses_file_ids(
 
 
 @pytest.mark.integration
+@pytest.mark.requires("printers", "slicing")
 def test_ordinus_layout_slices_on_elegoo_centauri(
     ordinus: requests.Session,
     themis: requests.Session,

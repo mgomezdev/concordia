@@ -38,6 +38,7 @@ def stl_file_id(http: requests.Session):
 # ── tests ─────────────────────────────────────────────────────────────────────
 
 @pytest.mark.integration
+@pytest.mark.requires("packing")
 def test_project_job_list(
     http: requests.Session,
     stl_file_id: int,
@@ -108,6 +109,7 @@ def test_project_job_list(
 
 @pytest.mark.integration
 @pytest.mark.develop
+@pytest.mark.requires("printers", "packing")
 def test_project_review_measures_stl_through_laminus(
     http: requests.Session,
     stl_file_id: int,
