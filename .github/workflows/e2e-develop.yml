@@ -109,6 +109,7 @@ jobs:
       - name: Run the three real OrcaSlicer print-group acceptance cases
         env:
           DEVELOP_STACK: "1"
+          CONCORDIA_REAL_STACK: "1"
           LAMINUS_URL: http://localhost:5100
         run: |
           pytest tests/e2e/test_real_orca_print_groups.py --integration --strict-markers -v -s -ra \
