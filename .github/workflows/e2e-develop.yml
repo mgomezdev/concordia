@@ -61,8 +61,15 @@ jobs:
       - name: Configure env
         run: cp .env.example .env
 
-      - name: Read ORCA_VERSION for the AppImage cache key
-        run: echo "ORCA_VERSION=$(grep -oP '^ORCA_VERSION=\K.*' .env)" >> "$GITHUB_ENV"
+      # .env.example on main pins the slicer the released Laminus image runs.
+      # Laminus develop can need a newer one (it refuses anything but 2.5.x), so
+      # take the version from the Laminus revision being built, as develop does.
+      - name: Select the engine version from the Laminus source revision
+        run: |
+          version=$(sed -nE 's/^ENV ORCA_VERSION=([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' .services/laminus/Dockerfile)
+          test -n "$version"
+          echo "ORCA_VERSION=$version" >> "$GITHUB_ENV"
+          echo "OrcaSlicer $version"
 
       - name: Restore OrcaSlicer AppImage cache
         uses: actions/cache@v4
