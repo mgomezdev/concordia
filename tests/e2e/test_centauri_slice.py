@@ -4,7 +4,7 @@ Integration test: slice for Elegoo Centauri Carbon via the full Concordia stack.
 Profiles under test:
   machine:  Elegoo Centauri Carbon 0.4 nozzle
   process:  0.16mm Optimal @Elegoo CC 0.4 nozzle
-  filament: Elegoo PLA @ECC  (basic Elegoo PLA)
+  filament: Elegoo PLA @ECC on OrcaSlicer 2.4, Elegoo PLA Basic @ECC on 2.5
 
 The placeholder Elegoo Centauri Carbon (placeholder) printer is seeded at
 startup with ip_address 192.0.2.1 (TEST-NET-1, never routes), so the job
@@ -28,13 +28,13 @@ from __future__ import annotations
 import pytest
 import requests
 from helpers import (
-    FILAMENT_PROFILE,
     MACHINE_PROFILE,
     PROCESS_PROFILE,
     THEMIS_URL,
     _drain_active_jobs_for_printer,
     _find_centauri_placeholder_id,
     _minimal_stl,
+    pick_filament_profile,
 )
 
 SLICE_TIMEOUT_S = 300   # slicing can take 2–3 min inside Docker
@@ -91,9 +91,7 @@ def test_centauri_slice_reaches_sliced_status(
     assert PROCESS_PROFILE in profiles["print_profiles"], (
         f"{PROCESS_PROFILE!r} not in print_profiles: {profiles['print_profiles']}"
     )
-    assert FILAMENT_PROFILE in profiles["filament_profiles"], (
-        f"{FILAMENT_PROFILE!r} not in filament_profiles: {profiles['filament_profiles']}"
-    )
+    filament_profile = pick_filament_profile(profiles["filament_profiles"])
 
     # Add the STL to the project
     resp = http.post(
@@ -130,7 +128,7 @@ def test_centauri_slice_reaches_sliced_status(
                 {
                     "printer_id": printer_id,
                     "print_profile": PROCESS_PROFILE,
-                    "filament_profile": FILAMENT_PROFILE,
+                    "filament_profile": filament_profile,
                     "filament_type": "any",
                     "filament_color": "any",
                 }

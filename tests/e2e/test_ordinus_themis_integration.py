@@ -29,7 +29,6 @@ from typing import Any
 import pytest
 import requests
 from helpers import (
-    FILAMENT_PROFILE,
     MACHINE_PROFILE,
     ORDINUS_LAMINUS_URL,
     ORDINUS_THEMIS_URL,
@@ -40,6 +39,7 @@ from helpers import (
     _find_centauri_placeholder_id,
     authed_session,
     ordinus_session,
+    pick_filament_profile,
 )
 
 # Every test here needs the Ordinus container, which only the `push` compose
@@ -324,10 +324,7 @@ def test_ordinus_layout_slices_on_elegoo_centauri(
         f"{PROCESS_PROFILE!r} not available for printer {printer_id}. "
         f"Available: {profiles['print_profiles']}"
     )
-    assert FILAMENT_PROFILE in profiles["filament_profiles"], (
-        f"{FILAMENT_PROFILE!r} not available for printer {printer_id}. "
-        f"Available: {profiles['filament_profiles']}"
-    )
+    filament_profile = pick_filament_profile(profiles["filament_profiles"])
 
     # Create job targeting the Elegoo Centauri Carbon placeholder
     resp = themis.post(
@@ -339,7 +336,7 @@ def test_ordinus_layout_slices_on_elegoo_centauri(
                 {
                     "printer_id": printer_id,
                     "print_profile": PROCESS_PROFILE,
-                    "filament_profile": FILAMENT_PROFILE,
+                    "filament_profile": filament_profile,
                     "filament_type": "any",
                     "filament_color": "any",
                 }
