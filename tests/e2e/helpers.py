@@ -30,6 +30,22 @@ MACHINE_PROFILE  = "Elegoo Centauri Carbon 0.4 nozzle"
 PROCESS_PROFILE  = "0.16mm Optimal @Elegoo CC 0.4 nozzle"
 FILAMENT_PROFILE = "Elegoo PLA @ECC"
 
+# OrcaSlicer 2.5 renamed Elegoo's basic PLA for the Centauri Carbon to
+# "Elegoo PLA Basic @ECC"; 2.4 (the released Laminus image) and mock-laminus
+# still serve "Elegoo PLA @ECC". Tests that check the live catalog take the
+# first name it actually offers.
+FILAMENT_PROFILE_CANDIDATES = (FILAMENT_PROFILE, "Elegoo PLA Basic @ECC")
+
+
+def pick_filament_profile(filament_profiles: list[str]) -> str:
+    """Return the basic Elegoo PLA profile name this Laminus serves, or fail listing what it has."""
+    for name in FILAMENT_PROFILE_CANDIDATES:
+        if name in filament_profiles:
+            return name
+    raise AssertionError(
+        f"none of {FILAMENT_PROFILE_CANDIDATES!r} in filament_profiles: {filament_profiles}"
+    )
+
 # Themis gates every /api/v1 route behind an API key (or a login session, or a
 # THEMIS_LOCAL_NETWORKS peer); there is no open bootstrap window. THEMIS_BOOTSTRAP_KEY
 # is Themis's break-glass full-scope key — set it in the same .env used by
