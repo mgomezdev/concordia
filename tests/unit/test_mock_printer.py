@@ -9,38 +9,43 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import types
 from pathlib import Path
 
 import pytest
 
 # ---------------------------------------------------------------------------
-# Load Themis services via importlib — avoids package-install requirements
+# Load Themis modules without installing its backend or running package
+# __init__ files (they pull in FastAPI/SQLAlchemy). Each `app.*` package is a
+# bare namespace pointing at its directory, so relative imports resolve.
 # ---------------------------------------------------------------------------
 
-_THEMIS_SERVICES = Path(__file__).parents[3] / "themis" / "backend" / "app" / "services"
+_THEMIS_APP = Path(__file__).parents[3] / "themis" / "backend" / "app"
+_PACKAGES = ("", "services", "plugins", "plugins/mock", "plugins/_protocols")
 
 
-def _load(name: str):
-    p = _THEMIS_SERVICES / f"{name}.py"
-    if not p.exists():
-        return None
-    # Use app.services.<name> as the module name so @dataclass can resolve cls.__module__
-    # and so relative imports (from .abstract_printer_client import ...) resolve correctly.
-    full_name = f"app.services.{name}"
-    spec = importlib.util.spec_from_file_location(full_name, p)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[full_name] = mod   # register BEFORE exec_module — required for @dataclass
-    spec.loader.exec_module(mod)
-    return mod
+def _load(*candidates: str):
+    """Import the first candidate module (dotted, under `app.`) that exists in Themis."""
+    for name in candidates:
+        if (_THEMIS_APP / f"{name.replace('.', '/')}.py").exists():
+            return importlib.import_module(f"app.{name}")
+    return None
 
 
-_abstract = _load("abstract_printer_client")
-if _abstract is None:
+if not (_THEMIS_APP / "services" / "abstract_printer_client.py").exists():
     pytest.skip("Themis sibling repo not found at ../themis", allow_module_level=True)
 
-_mock_mod = _load("mock_printer_client")
+for _rel in _PACKAGES:
+    _name = ".".join(["app", *filter(None, _rel.split("/"))])
+    if _name not in sys.modules:
+        _pkg = types.ModuleType(_name)
+        _pkg.__path__ = [str(_THEMIS_APP / _rel)]
+        sys.modules[_name] = _pkg
+
+_abstract = _load("services.abstract_printer_client")
+_mock_mod = _load("plugins.mock.client", "services.mock_printer_client")
 if _mock_mod is None:
-    pytest.skip("mock_printer_client.py not found in Themis repo", allow_module_level=True)
+    pytest.skip("Themis mock printer client not found", allow_module_level=True)
 
 AbstractPrinterClient = _abstract.AbstractPrinterClient
 PrinterCapabilities = _abstract.PrinterCapabilities
@@ -130,7 +135,7 @@ def test_resume_returns_true(client):
 
 
 def test_start_print_with_options(client):
-    opts = StartPrintOptions(plate_id=2, bed_levelling=False)
+    opts = StartPrintOptions(plate_id=2)
     assert client.start_print("model.gcode", opts) is True
 
 
