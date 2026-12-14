@@ -131,16 +131,48 @@ E2E tests target a running stack. The `conftest.py` session fixture seeds known 
 pytest tests/e2e/test_centauri_slice.py --integration
 pytest tests/e2e/test_ordinus_themis_integration.py --integration
 
-# Run all integration tests
+# Run the integration suite
 pytest tests/e2e/ --integration
+
+# Include the real-only journeys on a disposable full stack.
+CONCORDIA_REAL_STACK=1 ORDINUS_LAMINUS_URL=http://laminus:5000 pytest tests/e2e/ --integration
 
 # Override service URLs (defaults match .env):
 THEMIS_URL=http://localhost:8001 ORDINUS_URL=http://localhost:3002 pytest tests/e2e/ --integration
 ```
 
+The real-only journeys exercise an Ordinus browser handoff to Themis. It
+uses `ORDINUS_THEMIS_URL` inside Docker and `THEMIS_URL` for browser access.
+
+To include the physical Elegoo Centauri Carbon scan and camera journey, set
+`CONCORDIA_CAMERA_PRINTER_IP` to one printer reachable from the isolated Themis
+container and run it first on a fresh test stack with an empty queue. The test
+adds a temporary registration, disables its queue assignment, and removes it
+after checking a camera snapshot. It does not start a print. CI runs without a
+physical printer by default.
+
+### Plugins a case needs
+
+No Themis plugin is assumed present or enabled: `mock` ships disabled, and slicing (`laminus`) is optional on a real install.
+A case declares the capabilities its path needs, and a case that declares none needs only Themis core:
+
+```python
+@pytest.mark.requires("printers", "slicing")   # optional: on_missing="skip" | "fail"
+def test_something(...): ...
+```
+
+Capabilities and the plugin behind each live in `tests/e2e/plugin_setup.py` (`CAPABILITIES`): `printers` → `mock`,
+`slicing` / `packing` → `laminus`. Before the first test, the plugins behind the *selected* cases' capabilities are resolved
+against `GET /api/v1/plugins`; a disabled one is enabled (`PUT /api/v1/plugins/{id}`), an enabled one is left alone. A case
+whose plugin is not installed or cannot be enabled is skipped (`slicing`, `packing`) or errors (`printers`) with a message
+naming the capability and plugin; an undeclared capability errors that case. Selection (`-k` / `-m`) decides what gets
+enabled: a run that selects no `slicing`/`packing` case leaves a disabled `laminus` disabled, and with `laminus` absent those
+cases skip while the rest run.
+
 ### Test data seeding
 
-`conftest.py` runs a session-scoped `seed_test_data` fixture before any test. It:
+`conftest.py` runs a session-scoped `seed_test_data` fixture before any test, after plugin setup and only when a selected case
+needs `printers` (whose `mock` plugin is then enabled). It:
 - Creates the `Elegoo Centauri Carbon (placeholder)` mock printer in Themis (with `queue_on=False` so the queue engine never auto-processes its jobs — keeps them in "queued" for UI tests)
 - Injects the Elegoo Centauri Carbon OrcaSlicer profiles from Laminus into the printer record
 
@@ -169,6 +201,21 @@ Tests the Ordinus → Themis bidirectional integration:
 ### test_project_jobs.py / test_ui.py
 
 Additional Themis tests: job lifecycle via API, and Playwright-driven UI interaction tests.
+
+### Live journeys
+
+Run the mixed-file project journeys against disposable Themis and Laminus
+instances with real OrcaSlicer. Set `THEMIS_URL`, `LAMINUS_URL` and the test
+stack's `THEMIS_BOOTSTRAP_KEY` in the environment before running.
+
+```bash
+pytest tests/e2e/live/ --integration --live -v
+```
+
+The mixed-file cases exercise fixed and pooled groups, STL and 3MF models, and
+pre-sliced G-code in both formats. They use offline printer records. The CI
+workflows omit `--live`, which deselects these journeys even when CI uses real
+services.
 
 ---
 
