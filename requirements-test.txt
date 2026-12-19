@@ -13,3 +13,6 @@ pytest-playwright==0.6.2
 # through fastapi.testclient; without these it importorskips and silently passes.
 fastapi==0.115.6
 httpx==0.28.1
+
+# tests/unit/test_ci_gate.py parses .github/workflows/pr.yml.
+PyYAML==6.0.2
