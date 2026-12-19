@@ -4,11 +4,15 @@ name: pr
 # unit tests still pass, and that both compose profiles still bring up a working
 # stack of published images and satisfy the e2e suite.
 #
-# Tiers (scripts/ci_gate.py decides; branch rulesets require only `gate`):
+# Tiers (scripts/ci_gate.py decides; each branch ruleset requires one check):
 # - PR into develop: unit + e2e-core + e2e-push. Fast; e2e-full is skipped.
 # - PR into main (a release) and every push to develop/main: the same plus
 #   e2e-full (real OrcaSlicer), and no job may be skipped. The push run is the
 #   post-merge signal for develop: a regression shows up on the merge commit.
+# The gate job reports as `release-gate` on a PR into main and as `gate`
+# otherwise. "main release gate" requires `release-gate`, so a lax `gate`
+# left on a commit (e.g. a develop PR later retargeted to main) can never
+# satisfy it: retargeting needs a push or reopen to produce `release-gate`.
 
 on:
   pull_request:
@@ -17,7 +21,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Only superseded PR runs are cancelled: each push to develop/main keeps its own result.
+  # Superseded PR runs are cancelled. A running push run is not; a queued one is
+  # still replaced by a newer push, so rapid merges can skip a middle commit's run.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -75,10 +80,11 @@ jobs:
     with:
       concordia_ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-  # The one check the branch rulesets require. Always runs, so a skipped job can
+  # The one check each branch ruleset requires (see the name note at the top). Always runs, so a skipped job can
   # never leave a required check missing; ci_gate.py fails it on any failed or
   # cancelled job, and on a skipped one outside a PR into develop.
   gate:
+    name: ${{ github.event.pull_request.base.ref == 'main' && 'release-gate' || 'gate' }}
     needs: [unit, e2e-core, e2e-push, e2e-full]
     if: always()
     runs-on: ubuntu-latest

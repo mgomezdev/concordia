@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 SCRIPT = Path(__file__).parents[2] / "scripts" / "ci_gate.py"
 spec = importlib.util.spec_from_file_location("ci_gate", SCRIPT)
@@ -37,3 +38,23 @@ def test_a_failed_or_cancelled_job_always_fails(event, base, result):
 def test_the_script_exit_code_follows_the_tier(event, base, code):
     env = {"RESULTS": json.dumps(needs(unit="success", **{"e2e-full": "skipped"})), "EVENT": event, "BASE_REF": base}
     assert subprocess.run([sys.executable, str(SCRIPT)], env=env, capture_output=True).returncode == code
+
+
+# The gate only judges the jobs it `needs`: tie that list to the workflow so a new or dropped job can't pass silently.
+WORKFLOW = yaml.safe_load((Path(__file__).parents[2] / ".github" / "workflows" / "pr.yml").read_text())
+JOBS = WORKFLOW["jobs"]
+
+
+def test_the_gate_needs_every_other_job():
+    assert sorted(JOBS["gate"]["needs"]) == sorted(job for job in JOBS if job != "gate")
+
+
+def test_the_gate_always_runs_and_reports_a_release_specific_name():
+    gate = JOBS["gate"]
+    assert gate["if"] == "always()"
+    assert gate["name"] == "${{ github.event.pull_request.base.ref == 'main' && 'release-gate' || 'gate' }}"
+
+
+def test_e2e_full_runs_on_pushes_and_on_pull_requests_into_main_only():
+    assert JOBS["e2e-full"]["if"] == "github.event_name == 'push' || github.event.pull_request.base.ref == 'main'"
+    assert JOBS["e2e-full"]["uses"] == "./.github/workflows/e2e-full.yml"
