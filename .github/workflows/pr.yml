@@ -3,15 +3,22 @@ name: pr
 # Concordia holds no application code, so its PRs gate on two things: that the
 # unit tests still pass, and that both compose profiles still bring up a working
 # stack of published images and satisfy the e2e suite.
+#
+# Tiers (scripts/ci_gate.py decides; branch rulesets require only `gate`):
+# - PR into develop: unit + e2e-core + e2e-push. Fast; e2e-full is skipped.
+# - PR into main (a release) and every push to develop/main: the same plus
+#   e2e-full (real OrcaSlicer), and no job may be skipped. The push run is the
+#   post-merge signal for develop: a regression shows up on the merge commit.
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only superseded PR runs are cancelled: each push to develop/main keeps its own result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   unit:
@@ -59,3 +66,28 @@ jobs:
     with:
       profile: push
       concordia_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  # The release tier: real Laminus and OrcaSlicer, no marker exclusions. On a PR
+  # into main and on pushes, never on a PR into develop.
+  e2e-full:
+    if: github.event_name == 'push' || github.event.pull_request.base.ref == 'main'
+    uses: ./.github/workflows/e2e-full.yml
+    with:
+      concordia_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  # The one check the branch rulesets require. Always runs, so a skipped job can
+  # never leave a required check missing; ci_gate.py fails it on any failed or
+  # cancelled job, and on a skipped one outside a PR into develop.
+  gate:
+    needs: [unit, e2e-core, e2e-push, e2e-full]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every job this tier needs passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: python3 scripts/ci_gate.py
