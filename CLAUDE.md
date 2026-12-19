@@ -55,3 +55,5 @@ Mirrors `.github/workflows/e2e-full.yml`. Verified green on develop 2026-11-15 (
 
 ## Design Specs
 - `docs/superpowers/specs/` — feature design documents
+
+@.claude/pstack-models.md

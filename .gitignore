@@ -4,7 +4,9 @@ __pycache__/
 .venv/
 .env
 .env.local
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/pstack-models.md
 # The e2e-full CI job's OrcaSlicer AppImage cache (docker-compose.ci.yml).
 .ci-cache/
 .services/
