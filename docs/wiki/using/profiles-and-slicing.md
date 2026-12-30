@@ -80,7 +80,7 @@ Laminus resolves the inheritance chain itself, at catalog-build and slice time. 
 OrcaSlicer ships an updated `Generic PETG`, your override rides along on top of the new
 version automatically.
 
-Then **Settings → Rescan profiles** in Themis (or restart Laminus) to pick it up.
+Then **Settings → Print defaults → Rescan & rebuild** in Themis (or restart Laminus) to pick it up.
 
 ### Uploading via the API
 
